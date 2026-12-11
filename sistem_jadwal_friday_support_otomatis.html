@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Friday Support Otomatis — Jadwal Produksi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar untuk kenyamanan mobile & desktop */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen pb-16">
+
+    <!-- Header Aplikasi -->
+    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md border-b border-slate-800">
+        <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="bg-emerald-500 text-slate-950 p-2 rounded-xl font-extrabold shadow-inner flex items-center justify-center">
+                    <!-- Icon Calendar Check SVG -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                        <path d="m9 16 2 2 4-4"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">FRIDAY SUPPORT</h1>
+                    <p class="text-xs text-slate-400">Sistem Rotasi Otomatis • 4 Grup (7 Personel)</p>
+                </div>
+            </div>
+            <button id="btnResetStorage" title="Reset pengaturan tersimpan" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2 rounded-xl border border-slate-700 transition active:scale-95">
+                Reset Default
+            </button>
+        </div>
+    </header>
+
+    <!-- Kontainer Utama -->
+    <main class="max-w-3xl mx-auto px-3 sm:px-4 pt-4 space-y-5">
+
+        <!-- Toast Notifikasi (Pengganti alert) -->
+        <div id="toastBanner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center gap-2.5 text-sm font-medium max-w-[92vw]">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+            <span id="toastMessage">Pesan berhasil disalin!</span>
+        </div>
+
+        <!-- PANEL 1: KARTU UTAMA JADWAL FRIDAY SUPPORT -->
+        <section class="bg-white rounded-3xl shadow-sm border border-slate-200/90 overflow-hidden">
+            <!-- Bar Atas: Pilih Tanggal Jumat -->
+            <div class="bg-slate-50 border-b border-slate-200/80 p-4 sm:p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100/80 px-2.5 py-1 rounded-full mb-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
+                            Jadwal Fokus Utama
+                        </span>
+                        <h2 id="selectedDateTitle" class="text-xl sm:text-2xl font-extrabold text-slate-900">Jumat, 11 Des 2026</h2>
+                    </div>
+
+                    <!-- Navigasi Tanggal Jumat -->
+                    <div class="flex items-center gap-1.5">
+                        <button id="btnPrevFriday" aria-label="Jumat Sebelumnya" class="p-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 active:scale-95 transition text-slate-700 shadow-xs">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                        </button>
+                        <select id="fridaySelector" aria-label="Pilih Tanggal Jumat" class="bg-white border border-slate-300 text-slate-800 text-sm font-semibold rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-xs min-w-[175px]">
+                            <!-- Diisi otomatis via JS -->
+                        </select>
+                        <button id="btnNextFriday" aria-label="Jumat Berikutnya" class="p-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 active:scale-95 transition text-slate-700 shadow-xs">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Pemilih Kondisi Mesin -->
+                <div class="mt-4 pt-4 border-t border-slate-200/70">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Pilih Kondisi Mesin Jumat Ini:</label>
+                        <span id="quotaBadge" class="text-xs font-bold text-slate-700 bg-slate-200/80 px-2.5 py-0.5 rounded-lg">Kuota: 4 Orang</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 sm:gap-3" id="machineButtonsContainer">
+                        <button type="button" data-machines="5" class="machine-btn flex flex-col items-center justify-center p-3 rounded-2xl border-2 transition active:scale-[0.98] text-center">
+                            <span class="text-base sm:text-lg font-extrabold">5 Mesin</span>
+                            <span class="text-xs font-medium opacity-85">Masuk 6 Orang</span>
+                        </button>
+                        <button type="button" data-machines="3" class="machine-btn flex flex-col items-center justify-center p-3 rounded-2xl border-2 transition active:scale-[0.98] text-center">
+                            <span class="text-base sm:text-lg font-extrabold">3 Mesin</span>
+                            <span class="text-xs font-medium opacity-85">Masuk 5 Orang</span>
+                        </button>
+                        <button type="button" data-machines="2" class="machine-btn flex flex-col items-center justify-center p-3 rounded-2xl border-2 transition active:scale-[0.98] text-center">
+                            <span class="text-base sm:text-lg font-extrabold">2 Mesin</span>
+                            <span class="text-xs font-medium opacity-85">Masuk 4 Orang</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Konten Hasil Alokasi Personel -->
+            <div class="p-4 sm:p-5 space-y-5">
+                <!-- Peringatan/Info Slot Giliran Parsial (Jika ada 1 grup diambil 1 orang saja) -->
+                <div id="partialSlotBox" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-start gap-2.5">
+                        <div class="bg-amber-500 text-white p-1.5 rounded-lg mt-0.5 shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-amber-900 uppercase tracking-wide">Slot Giliran Bergantian (<span id="partialGroupLabel">Grup 4</span>)</p>
+                            <p id="partialReasonText" class="text-xs text-amber-800 mt-0.5 leading-relaxed">Butuh 1 orang tambahan untuk memenuhi kuota. Sistem otomatis menggilir secara adil.</p>
+                        </div>
+                    </div>
+                    <button id="btnSwapPartial" type="button" class="shrink-0 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-xs transition active:scale-95 flex items-center justify-center gap-1.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m7 16-4-4 4-4"/><path d="M3 12h18"/><path d="m17 8 4 4-4 4"/></svg>
+                        <span id="btnSwapText">Tukar Personel</span>
+                    </button>
+                </div>
+
+                <!-- Daftar WAJIB MASUK -->
+                <div>
+                    <div class="flex items-center justify-between mb-2.5">
+                        <h3 class="text-sm font-extrabold text-emerald-800 uppercase tracking-wider flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
+                            WAJIB MASUK (<span id="workingCount">4</span> Orang)
+                        </h3>
+                        <span class="text-xs text-slate-400">Urutan Prioritas Shift</span>
+                    </div>
+                    <div id="workingList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <!-- Kartu nama masuk diisi JS -->
+                    </div>
+                </div>
+
+                <!-- Daftar LIBUR / STANDBY -->
+                <div>
+                    <div class="flex items-center justify-between mb-2.5">
+                        <h3 class="text-sm font-extrabold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-slate-400 inline-block"></span>
+                            LIBUR / OFF (<span id="offCount">3</span> Orang)
+                        </h3>
+                    </div>
+                    <div id="offList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <!-- Kartu nama libur diisi JS -->
+                    </div>
+                </div>
+
+                <!-- Ringkasan Status 4 Grup Hari Ini -->
+                <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Posisi Siklus 4 Grup pada Jumat Ini:</p>
+                    <div id="groupStatusBar" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <!-- Status 4 grup diisi JS -->
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi Salin WhatsApp -->
+                <div class="pt-1">
+                    <button id="btnCopyWA" type="button" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm sm:text-base py-3.5 px-4 rounded-2xl shadow-md shadow-emerald-600/20 transition active:scale-[0.99] flex items-center justify-center gap-2.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        Salin Teks Jadwal untuk Grup WhatsApp
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- PANEL 2: FILTER PERSONEL & PROYEKSI 12 MINGGU KE DEPAN -->
+        <section class="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-lg font-extrabold text-slate-900">Proyeksi 12 Jumat Berikutnya</h2>
+                    <p class="text-xs text-slate-500">Klik nama anggota untuk menyorot jadwal masuk/liburnya, atau ubah mesin per minggu.</p>
+                </div>
+                <button id="btnApplyGlobalMachines" type="button" class="self-start sm:self-auto text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl border border-slate-300 transition active:scale-95">
+                    Samakan Semua ke <span id="globalMachineLabel">2</span> Mesin
+                </button>
+            </div>
+
+            <!-- Filter Sorot Nama Karyawan -->
+            <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200/80">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Sorot Jadwal Per Anggota:</span>
+                    <button id="btnClearFilter" class="hidden text-xs font-bold text-rose-600 hover:underline">Tampilkan Semua</button>
+                </div>
+                <div id="memberFilterChips" class="flex flex-wrap gap-1.5">
+                    <!-- Chip 7 nama karyawan diisi JS -->
+                </div>
+                <div id="memberStatsSummary" class="hidden mt-2.5 pt-2.5 border-t border-slate-200 text-xs text-slate-700 flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <!-- Ringkasan jumlah masuk dalam 12 minggu untuk orang yang dipilih -->
+                </div>
+            </div>
+
+            <!-- Daftar Kartu Proyeksi Mingguan -->
+            <div id="projectionList" class="space-y-3">
+                <!-- Daftar 12 minggu ke depan diisi JS -->
+            </div>
+        </section>
+
+        <!-- PANEL 3: PANDUAN ATURAN SIKLUS (COLLAPSIBLE / RINGKAS) -->
+        <section class="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-4 sm:p-5">
+            <details class="group">
+                <summary class="flex items-center justify-between cursor-pointer list-none font-bold text-sm text-slate-800">
+                    <span class="flex items-center gap-2">
+                        <span class="bg-slate-200 text-slate-700 w-6 h-6 rounded-lg inline-flex items-center justify-center text-xs font-extrabold">?</span>
+                        Aturan Baku Siklus 20 Hari & Prioritas Friday Support
+                    </span>
+                    <span class="text-slate-400 group-open:rotate-180 transition-transform">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </span>
+                </summary>
+                <div class="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-600 space-y-2 leading-relaxed">
+                    <p><strong class="text-slate-800">1. Siklus 20 Hari per Grup:</strong> Shift 3 (5 hari kerja) &rarr; Libur (2 hari) &rarr; Shift 2 (5 hari kerja) &rarr; Libur (2 hari) &rarr; Shift 1 (5 hari kerja) &rarr; Libur (1 hari) &rarr; kembali ke Shift 3.</p>
+                    <p><strong class="text-slate-800">2. Urutan Pemanggilan Jumat:</strong> (1) Grup <strong>Shift 1</strong> otomatis masuk &rarr; (2) Grup <strong>Shift 2</strong> &rarr; (3) Grup <strong>Shift 3</strong> &rarr; (4) Grup <strong>Libur</strong> (hanya dipanggil jika kuota mesin belum penuh, misalnya kondisi 5 mesin = 6 orang).</p>
+                    <p><strong class="text-slate-800">3. Sistem Gilir Adil (A/B):</strong> Jika hanya butuh 1 orang dari grup beranggotakan 2 orang, sistem otomatis menggilir bergantian setiap kejadian dan menyediakan tombol tukar manual jika ada kesepakatan lapangan.</p>
+                </div>
+            </details>
+        </section>
+
+    </main>
+
+    <script>
+        /**
+         * =========================================================================
+         * SISTEM LOGIKA JADWAL FRIDAY SUPPORT OTOMATIS
+         * =========================================================================
+         */
+
+        // 1. Definisi Data Grup & Anggota
+        const GROUPS = [
+            { id: 1, name: 'Grup 1', members: ['Rajuman', 'David'], anchorDayIndex: 1 },  // 4 Des 2026 = Hari ke-1 (S3 H1)
+            { id: 2, name: 'Grup 2', members: ['Tiber'],            anchorDayIndex: 16 }, // 4 Des 2026 = Hari ke-16 (S1 H2)
+            { id: 3, name: 'Grup 3', members: ['Iyenk', 'Yafa'],    anchorDayIndex: 11 }, // 4 Des 2026 = Hari ke-11 (S2 H4)
+            { id: 4, name: 'Grup 4', members: ['Riki', 'Pa Dudung'],anchorDayIndex: 6 }   // 4 Des 2026 = Hari ke-6 (Libur H1 pasca S3)
+        ];
+
+        const ALL_MEMBERS = GROUPS.flatMap(g => g.members.map(m => ({ name: m, groupId: g.id, groupName: g.name })));
+
+        // Titik Acuan Awal: Jumat, 4 Desember 2026 (menggunakan UTC noon agar aman dari timezone DST)
+        const ANCHOR_DATE_UTC = Date.UTC(2026, 11, 4, 12, 0, 0); // Bulan 11 = Desember (0-indexed)
+        const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+        // Konfigurasi Kuota Mesin
+        const MACHINE_QUOTAS = {
+            5: 6,
+            3: 5,
+            2: 4
+        };
+
+        // Penyimpanan State Lokal
+        const STORAGE_KEY = 'friday_support_state_v1';
+        let appState = {
+            selectedDateStr: '2026-12-11', // Default Jumat terdekat dari 11 Des 2026
+            machinesByDate: {
+                '2026-12-04': 5,
+                '2026-12-11': 2 // Sesuai contoh pertanyaan user (kondisi 2 mesin)
+            },
+            swapOverridesByDate: {}, // { '2026-12-04': true } untuk membalik pilihan A/B
+            defaultMachines: 2,
+            highlightedMember: null
+        };
+
+        // Muat state dari localStorage jika ada
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    appState = { ...appState, ...parsed };
+                } else {
+                    // Deteksi otomatis Jumat terdekat dari tanggal sistem saat ini (jika >= 4 Des 2026)
+                    const nearest = findNearestFridayStr(new Date());
+                    if (nearest) {
+                        appState.selectedDateStr = nearest;
+                        if (!appState.machinesByDate[nearest]) {
+                            appState.machinesByDate[nearest] = appState.defaultMachines;
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn('Gagal memuat localStorage:', e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.warn('Gagal menyimpan localStorage:', e);
+            }
+        }
+
+        /**
+         * Helper Tanggal UTC
+         */
+        function parseDateStrToUTC(dateStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            return Date.UTC(y, m - 1, d, 12, 0, 0);
+        }
+
+        function formatUTCToDateStr(utcMs) {
+            const dt = new Date(utcMs);
+            const y = dt.getUTCFullYear();
+            const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+            const d = String(dt.getUTCDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatDisplayDate(dateStr, shortMonth = false) {
+            const utcMs = parseDateStrToUTC(dateStr);
+            const dt = new Date(utcMs);
+            const monthsLong = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            const monthsShort = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const day = dt.getUTCDate();
+            const month = shortMonth ? monthsShort[dt.getUTCMonth()] : monthsLong[dt.getUTCMonth()];
+            const year = dt.getUTCFullYear();
+            return `Jumat, ${day} ${month} ${year}`;
+        }
+
+        function findNearestFridayStr(localNow) {
+            const todayUTC = Date.UTC(localNow.getFullYear(), localNow.getMonth(), localNow.getDate(), 12, 0, 0);
+            if (todayUTC <= ANCHOR_DATE_UTC) return '2026-12-04';
+            const dt = new Date(todayUTC);
+            const dayOfWeek = dt.getUTCDay(); // 5 = Jumat
+            const diffToFriday = (5 - dayOfWeek + 7) % 7;
+            const targetUTC = todayUTC + diffToFriday * MS_PER_DAY;
+            return formatUTCToDateStr(targetUTC);
+        }
+
+        /**
+         * Menghitung Status Siklus 20 Hari untuk setiap Grup pada tanggal tertentu
+         * Siklus 1..20:
+         *  1..5  : Shift 3 (Hari 1..5), Prioritas = 3
+         *  6..7  : Libur pasca S3 (Hari 1..2), Prioritas = 4
+         *  8..12 : Shift 2 (Hari 1..5), Prioritas = 2
+         * 13..14 : Libur pasca S2 (Hari 1..2), Prioritas = 4
+         * 15..19 : Shift 1 (Hari 1..5), Prioritas = 1
+         * 20     : Libur pasca S1 (Hari 1), Prioritas = 4
+         */
+        function getGroupCycleStatus(group, targetDateStr) {
+            const targetUTC = parseDateStrToUTC(targetDateStr);
+            const diffDays = Math.round((targetUTC - ANCHOR_DATE_UTC) / MS_PER_DAY);
+            // Modulo positif untuk 20 hari (hasil 1..20)
+            const cycleDay = (((group.anchorDayIndex - 1 + diffDays) % 20) + 20) % 20 + 1;
+
+            if (cycleDay >= 1 && cycleDay <= 5) {
+                return {
+                    cycleDay,
+                    shiftType: 'S3',
+                    shiftLabel: 'Shift 3',
+                    shortLabel: `S3 • H${cycleDay}`,
+                    detailLabel: `Shift 3 (Hari ke-${cycleDay})`,
+                    priority: 3,
+                    isOff: false,
+                    badgeClass: 'bg-indigo-100 text-indigo-800 border-indigo-200'
+                };
+            } else if (cycleDay >= 6 && cycleDay <= 7) {
+                const offDay = cycleDay - 5;
+                return {
+                    cycleDay,
+                    shiftType: 'OFF',
+                    shiftLabel: 'Libur',
+                    shortLabel: `Libur • H${offDay}`,
+                    detailLabel: `Libur Hari ke-${offDay} (pasca S3)`,
+                    priority: 4,
+                    isOff: true,
+                    badgeClass: 'bg-slate-200/80 text-slate-600 border-slate-300'
+                };
+            } else if (cycleDay >= 8 && cycleDay <= 12) {
+                const sDay = cycleDay - 7;
+                return {
+                    cycleDay,
+                    shiftType: 'S2',
+                    shiftLabel: 'Shift 2',
+                    shortLabel: `S2 • H${sDay}`,
+                    detailLabel: `Shift 2 (Hari ke-${sDay})`,
+                    priority: 2,
+                    isOff: false,
+                    badgeClass: 'bg-sky-100 text-sky-800 border-sky-200'
+                };
+            } else if (cycleDay >= 13 && cycleDay <= 14) {
+                const offDay = cycleDay - 12;
+                return {
+                    cycleDay,
+                    shiftType: 'OFF',
+                    shiftLabel: 'Libur',
+                    shortLabel: `Libur • H${offDay}`,
+                    detailLabel: `Libur Hari ke-${offDay} (pasca S2)`,
+                    priority: 4,
+                    isOff: true,
+                    badgeClass: 'bg-slate-200/80 text-slate-600 border-slate-300'
+                };
+            } else if (cycleDay >= 15 && cycleDay <= 19) {
+                const sDay = cycleDay - 14;
+                return {
+                    cycleDay,
+                    shiftType: 'S1',
+                    shiftLabel: 'Shift 1',
+                    shortLabel: `S1 • H${sDay}`,
+                    detailLabel: `Shift 1 (Hari ke-${sDay})`,
+                    priority: 1,
+                    isOff: false,
+                    badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                };
+            } else {
+                // cycleDay === 20
+                return {
+                    cycleDay,
+                    shiftType: 'OFF',
+                    shiftLabel: 'Libur',
+                    shortLabel: `Libur • H1`,
+                    detailLabel: `Libur Hari ke-1 (pasca S1)`,
+                    priority: 4,
+                    isOff: true,
+                    badgeClass: 'bg-slate-200/80 text-slate-600 border-slate-300'
+                };
+            }
+        }
+
+        /**
+         * Menghitung daftar Jumat mulai dari 4 Des 2026 hingga rentang tertentu
+         * dan menghitung rotasi adil A/B secara kronologis dari awal agar konsisten.
+         */
+        function generateScheduleTimeline(totalWeeks = 24) {
+            const timeline = [];
+            // Hitung berapa kali masing-masing grup mengalami pemilihan parsial (1 dari 2 orang)
+            const partialOccurrenceCount = { 1: 0, 2: 0, 3: 0, 4: 0 };
+
+            for (let w = 0; w < totalWeeks; w++) {
+                const currentUTC = ANCHOR_DATE_UTC + (w * 7 * MS_PER_DAY);
+                const dateStr = formatUTCToDateStr(currentUTC);
+                const machines = appState.machinesByDate[dateStr] ?? appState.defaultMachines;
+                const quota = MACHINE_QUOTAS[machines] || 4;
+
+                // Dapatkan status semua grup pada Jumat ini
+                const groupStatuses = GROUPS.map(g => ({
+                    ...g,
+                    status: getGroupCycleStatus(g, dateStr)
+                }));
+
+                // Urutkan berdasarkan prioritas (1: S1, 2: S2, 3: S3, 4: Libur)
+                // Jika sama-sama Libur (priority 4), dahulukan yang sudah Libur Hari ke-2 daripada Hari ke-1
+                const sortedGroups = [...groupStatuses].sort((a, b) => {
+                    if (a.status.priority !== b.status.priority) {
+                        return a.status.priority - b.status.priority;
+                    }
+                    return b.status.cycleDay - a.status.cycleDay;
+                });
+
+                const working = [];
+                const off = [];
+                let remainingQuota = quota;
+                let partialInfo = null;
+
+                for (const grp of sortedGroups) {
+                    if (remainingQuota <= 0) {
+                        // Kuota sudah penuh, seluruh anggota grup ini libur/cadangan
+                        grp.members.forEach(memberName => {
+                            off.push({
+                                name: memberName,
+                                groupId: grp.id,
+                                groupName: grp.name,
+                                status: grp.status,
+                                note: grp.status.isOff ? 'Jadwal Libur' : 'Cadangan (Kuota Penuh)'
+                            });
+                        });
+                    } else if (grp.members.length <= remainingQuota) {
+                        // Seluruh anggota grup ini masuk
+                        grp.members.forEach(memberName => {
+                            working.push({
+                                name: memberName,
+                                groupId: grp.id,
+                                groupName: grp.name,
+                                status: grp.status,
+                                isPartialPick: false,
+                                note: grp.status.shiftType === 'S1' ? 'Wajib (Shift 1)' : grp.status.detailLabel
+                            });
+                        });
+                        remainingQuota -= grp.members.length;
+                    } else {
+                        // Kasus Parsial: Grup berisi 2 orang, tapi sisa kuota hanya 1 orang
+                        const occIndex = partialOccurrenceCount[grp.id];
+                        partialOccurrenceCount[grp.id] += 1;
+
+                        // Default gilir bergantian: genap -> index 0, ganjil -> index 1
+                        let pickedIdx = occIndex % grp.members.length;
+                        if (appState.swapOverridesByDate[dateStr]) {
+                            pickedIdx = pickedIdx === 0 ? 1 : 0;
+                        }
+                        const unpickedIdx = pickedIdx === 0 ? 1 : 0;
+
+                        const pickedName = grp.members[pickedIdx];
+                        const unpickedName = grp.members[unpickedIdx];
+
+                        working.push({
+                            name: pickedName,
+                            groupId: grp.id,
+                            groupName: grp.name,
+                            status: grp.status,
+                            isPartialPick: true,
+                            note: grp.status.isOff ? `Bantuan Kuota (${grp.status.shortLabel})` : `Giliran Masuk (${grp.status.shortLabel})`
+                        });
+
+                        off.push({
+                            name: unpickedName,
+                            groupId: grp.id,
+                            groupName: grp.name,
+                            status: grp.status,
+                            note: 'Giliran Libur (Gantian)'
+                        });
+
+                        partialInfo = {
+                            groupId: grp.id,
+                            groupName: grp.name,
+                            pickedName,
+                            unpickedName,
+                            statusLabel: grp.status.detailLabel,
+                            isSwapped: !!appState.swapOverridesByDate[dateStr]
+                        };
+
+                        remainingQuota = 0;
+                    }
+                }
+
+                timeline.push({
+                    weekIndex: w,
+                    dateStr,
+                    displayDate: formatDisplayDate(dateStr, false),
+                    shortDate: formatDisplayDate(dateStr, true),
+                    machines,
+                    quota,
+                    groupStatuses,
+                    working,
+                    off,
+                    partialInfo
+                });
+            }
+
+            return timeline;
+        }
+
+        /**
+         * =========================================================================
+         * RENDERING & INTERAKSI UI
+         * =========================================================================
+         */
+        let cachedTimeline = [];
+
+        function showToast(msg) {
+            const banner = document.getElementById('toastBanner');
+            const text = document.getElementById('toastMessage');
+            text.textContent = msg;
+            banner.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                banner.classList.add('hidden');
+            }, 2800);
+        }
+
+        function refreshAll() {
+            // Pastikan tanggal terpilih ada dalam timeline
+            const targetUTC = parseDateStrToUTC(appState.selectedDateStr);
+            const weeksNeeded = Math.max(26, Math.ceil((targetUTC - ANCHOR_DATE_UTC) / (7 * MS_PER_DAY)) + 14);
+            cachedTimeline = generateScheduleTimeline(weeksNeeded);
+
+            renderDateDropdown();
+            renderMainCard();
+            renderMemberChips();
+            renderProjectionList();
+        }
+
+        function renderDateDropdown() {
+            const select = document.getElementById('fridaySelector');
+            select.innerHTML = '';
+            cachedTimeline.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.dateStr;
+                opt.textContent = `${item.shortDate} (${item.machines} Mesin)`;
+                if (item.dateStr === appState.selectedDateStr) {
+                    opt.selected = true;
+                }
+                select.appendChild(opt);
+            });
+        }
+
+        function renderMainCard() {
+            const current = cachedTimeline.find(item => item.dateStr === appState.selectedDateStr) || cachedTimeline[0];
+            if (!current) return;
+
+            document.getElementById('selectedDateTitle').textContent = current.displayDate;
+            document.getElementById('quotaBadge').textContent = `Kuota: ${current.quota} Orang`;
+            document.getElementById('globalMachineLabel').textContent = current.machines;
+
+            // Update tombol mesin aktif
+            document.querySelectorAll('.machine-btn').forEach(btn => {
+                const mVal = Number(btn.dataset.machines);
+                if (mVal === current.machines) {
+                    btn.className = 'machine-btn flex flex-col items-center justify-center p-3 rounded-2xl border-2 border-emerald-600 bg-emerald-600 text-white shadow-sm transition active:scale-[0.98] text-center';
+                } else {
+                    btn.className = 'machine-btn flex flex-col items-center justify-center p-3 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 text-slate-700 transition active:scale-[0.98] text-center';
+                }
+            });
+
+            // Kotak Giliran Parsial (Jika ada)
+            const partialBox = document.getElementById('partialSlotBox');
+            if (current.partialInfo) {
+                partialBox.classList.remove('hidden');
+                document.getElementById('partialGroupLabel').textContent = `${current.partialInfo.groupName} • ${current.partialInfo.statusLabel}`;
+                document.getElementById('partialReasonText').innerHTML = `Kuota butuh 1 orang dari grup ini. Giliran masuk: <strong>${current.partialInfo.pickedName}</strong> (${current.partialInfo.unpickedName} libur).`;
+                document.getElementById('btnSwapText').textContent = `Tukar ke ${current.partialInfo.unpickedName}`;
+            } else {
+                partialBox.classList.add('hidden');
+            }
+
+            // Render Daftar Wajib Masuk
+            document.getElementById('workingCount').textContent = current.working.length;
+            const workingContainer = document.getElementById('workingList');
+            workingContainer.innerHTML = current.working.map(person => {
+                const isHighlighted = appState.highlightedMember === person.name;
+                const ringClass = isHighlighted ? 'ring-2 ring-amber-400 bg-emerald-100/90' : 'bg-emerald-50/90 border-emerald-200';
+                return `
+                    <div class="animate-fade-in flex items-center justify-between p-3.5 rounded-2xl border ${ringClass}">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white font-extrabold flex items-center justify-center text-base shadow-xs shrink-0">
+                                ${person.name.charAt(0)}
+                            </div>
+                            <div>
+                                <div class="font-extrabold text-slate-900 text-base leading-tight flex items-center gap-1.5">
+                                    ${person.name}
+                                    ${person.isPartialPick ? '<span class="text-[10px] font-bold bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded-md">Giliran</span>' : ''}
+                                </div>
+                                <div class="text-xs text-emerald-800 font-medium mt-0.5">${person.groupName} • ${person.note}</div>
+                            </div>
+                        </div>
+                        <span class="text-[11px] font-extrabold uppercase bg-emerald-600 text-white px-2.5 py-1 rounded-lg tracking-wide">
+                            MASUK
+                        </span>
+                    </div>
+                `;
+            }).join('');
+
+            // Render Daftar Libur / Off
+            document.getElementById('offCount').textContent = current.off.length;
+            const offContainer = document.getElementById('offList');
+            offContainer.innerHTML = current.off.map(person => {
+                const isHighlighted = appState.highlightedMember === person.name;
+                const ringClass = isHighlighted ? 'ring-2 ring-amber-400 bg-slate-200/80' : 'bg-slate-100/90 border-slate-200';
+                return `
+                    <div class="animate-fade-in flex items-center justify-between p-3 rounded-2xl border ${ringClass}">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-slate-300 text-slate-700 font-bold flex items-center justify-center text-sm shrink-0">
+                                ${person.name.charAt(0)}
+                            </div>
+                            <div>
+                                <div class="font-bold text-slate-700 text-sm leading-tight">${person.name}</div>
+                                <div class="text-[11px] text-slate-500 mt-0.5">${person.groupName} • ${person.note}</div>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-bold uppercase bg-slate-200 text-slate-600 px-2 py-1 rounded-lg">
+                            LIBUR
+                        </span>
+                    </div>
+                `;
+            }).join('');
+
+            // Render Status 4 Grup
+            const groupBar = document.getElementById('groupStatusBar');
+            groupBar.innerHTML = current.groupStatuses.map(g => `
+                <div class="bg-white p-2.5 rounded-xl border border-slate-200/80 flex flex-col justify-between">
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="text-xs font-extrabold text-slate-800">${g.name}</span>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${g.status.badgeClass}">${g.status.shortLabel}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1 truncate">${g.members.join(', ')}</p>
+                </div>
+            `).join('');
+
+            // Disable tombol Prev jika sudah di tanggal acuan pertama (4 Des 2026)
+            const btnPrev = document.getElementById('btnPrevFriday');
+            btnPrev.disabled = current.weekIndex === 0;
+            btnPrev.classList.toggle('opacity-40', current.weekIndex === 0);
+        }
+
+        function renderMemberChips() {
+            const container = document.getElementById('memberFilterChips');
+            const btnClear = document.getElementById('btnClearFilter');
+            const statsBox = document.getElementById('memberStatsSummary');
+
+            btnClear.classList.toggle('hidden', !appState.highlightedMember);
+
+            container.innerHTML = ALL_MEMBERS.map(m => {
+                const active = appState.highlightedMember === m.name;
+                const cls = active
+                    ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                    : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300';
+                return `
+                    <button type="button" data-member="${m.name}" class="member-chip text-xs font-bold px-3 py-1.5 rounded-xl border transition active:scale-95">
+                        ${m.name} <span class="font-normal opacity-70">(G${m.groupId})</span>
+                    </button>
+                `;
+            }).join('');
+
+            // Hitung statistik dalam 12 minggu ke depan jika ada member dipilih
+            if (appState.highlightedMember) {
+                const selectedIdx = cachedTimeline.findIndex(x => x.dateStr === appState.selectedDateStr);
+                const startIdx = Math.max(0, selectedIdx);
+                const slice12 = cachedTimeline.slice(startIdx, startIdx + 12);
+                const masukDates = slice12.filter(w => w.working.some(p => p.name === appState.highlightedMember));
+                statsBox.classList.remove('hidden');
+                statsBox.innerHTML = `
+                    <span>Ringkasan <strong>${appState.highlightedMember}</strong> (12 Jumat):</span>
+                    <span class="text-emerald-700 font-bold">Masuk ${masukDates.length}x</span>
+                    <span class="text-slate-500 font-bold">Libur ${slice12.length - masukDates.length}x</span>
+                `;
+            } else {
+                statsBox.classList.add('hidden');
+            }
+        }
+
+        function renderProjectionList() {
+            const container = document.getElementById('projectionList');
+            const selectedIdx = cachedTimeline.findIndex(x => x.dateStr === appState.selectedDateStr);
+            const startIdx = Math.max(0, selectedIdx);
+            const upcoming12 = cachedTimeline.slice(startIdx, startIdx + 12);
+
+            container.innerHTML = upcoming12.map((item, idx) => {
+                const isSelectedFocus = item.dateStr === appState.selectedDateStr;
+                const highlightedPersonWorking = appState.highlightedMember
+                    ? item.working.some(p => p.name === appState.highlightedMember)
+                    : null;
+
+                let cardBorder = isSelectedFocus
+                    ? 'border-emerald-500 bg-emerald-50/20 ring-1 ring-emerald-500/30'
+                    : 'border-slate-200 bg-white';
+
+                if (appState.highlightedMember) {
+                    cardBorder = highlightedPersonWorking
+                        ? 'border-emerald-400 bg-emerald-50/40'
+                        : 'border-slate-200 bg-slate-50/70 opacity-75';
+                }
+
+                return `
+                    <div class="rounded-2xl border p-3.5 transition ${cardBorder}">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                            <div class="flex items-center gap-2">
+                                <button type="button" data-focus-date="${item.dateStr}" class="focus-date-btn text-left font-extrabold text-sm text-slate-900 hover:text-emerald-700 transition">
+                                    ${item.shortDate}
+                                </button>
+                                ${idx === 0 ? '<span class="text-[10px] font-bold bg-slate-800 text-white px-2 py-0.5 rounded-md">Terpilih</span>' : ''}
+                                ${appState.highlightedMember ? (
+                                    highlightedPersonWorking
+                                        ? `<span class="text-[10px] font-extrabold bg-emerald-600 text-white px-2 py-0.5 rounded-md">${appState.highlightedMember}: MASUK</span>`
+                                        : `<span class="text-[10px] font-bold bg-slate-300 text-slate-700 px-2 py-0.5 rounded-md">${appState.highlightedMember}: LIBUR</span>`
+                                ) : ''}
+                            </div>
+
+                            <!-- Pemilih Mesin Cepat per Baris Minggu -->
+                            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                                ${[5, 3, 2].map(m => `
+                                    <button type="button" data-row-date="${item.dateStr}" data-row-machines="${m}" class="row-machine-btn text-[11px] font-bold px-2 py-1 rounded-lg transition ${item.machines === m ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-200'}">
+                                        ${m}M
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Daftar Personel Masuk & Libur Ringkas -->
+                        <div class="mt-2.5 grid grid-cols-1 sm:grid-cols-12 gap-2 items-start">
+                            <div class="sm:col-span-8">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block mb-1">Masuk (${item.working.length} Org):</span>
+                                <div class="flex flex-wrap gap-1.5">
+                                    ${item.working.map(p => {
+                                        const isMe = appState.highlightedMember === p.name;
+                                        return `<span class="text-xs font-bold px-2.5 py-1 rounded-lg border ${isMe ? 'bg-amber-300 text-slate-950 border-amber-500' : 'bg-emerald-100/80 text-emerald-900 border-emerald-200'}">${p.name} <span class="font-normal text-[10px] opacity-75">(${p.status.shiftType})</span></span>`;
+                                    }).join('')}
+                                </div>
+                            </div>
+                            <div class="sm:col-span-4">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Libur (${item.off.length} Org):</span>
+                                <div class="flex flex-wrap gap-1">
+                                    ${item.off.map(p => {
+                                        const isMe = appState.highlightedMember === p.name;
+                                        return `<span class="text-[11px] font-medium px-2 py-0.5 rounded-md border ${isMe ? 'bg-amber-200 text-slate-900 border-amber-400 font-bold' : 'bg-slate-100 text-slate-600 border-slate-200'}">${p.name}</span>`;
+                                    }).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /**
+         * Menyalin Teks Jadwal Format WhatsApp ke Clipboard
+         */
+        function copyWhatsAppSchedule() {
+            const current = cachedTimeline.find(item => item.dateStr === appState.selectedDateStr);
+            if (!current) return;
+
+            const masukLines = current.working.map((p, i) => `${i + 1}. *${p.name}* (${p.groupName} - ${p.status.shortLabel})`).join('\n');
+            const liburLines = current.off.map(p => `- ${p.name} (${p.groupName})`).join('\n');
+
+            const waText = [
+                `*JADWAL FRIDAY SUPPORT*`,
+                `Tanggal: *${current.displayDate}*`,
+                `Kondisi: *${current.machines} Mesin* (Kuota ${current.quota} Orang)`,
+                ``,
+                `*WAJIB MASUK (${current.working.length} Orang):*`,
+                masukLines,
+                ``,
+                `*LIBUR / OFF (${current.off.length} Orang):*`,
+                liburLines,
+                ``,
+                `_Terima kasih, mohon dicek sesuai jadwal masing-masing._`
+            ].join('\n');
+
+            // Gunakan textarea tersembunyi + execCommand('copy') agar kompatibel dengan iFrame & mobile
+            const tempArea = document.createElement('textarea');
+            tempArea.value = waText;
+            tempArea.style.position = 'fixed';
+            tempArea.style.left = '-9999px';
+            document.body.appendChild(tempArea);
+            tempArea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Format jadwal WA disalin! Tinggal tempel (Paste) di grup.');
+            } catch (err) {
+                showToast('Gagal menyalin otomatis. Silakan salin manual.');
+            }
+            document.body.removeChild(tempArea);
+        }
+
+        /**
+         * =========================================================================
+         * EVENT LISTENERS
+         * =========================================================================
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            refreshAll();
+
+            // Pilih Tanggal dari Dropdown
+            document.getElementById('fridaySelector').addEventListener('change', (e) => {
+                appState.selectedDateStr = e.target.value;
+                saveState();
+                refreshAll();
+            });
+
+            // Tombol Jumat Sebelumnya
+            document.getElementById('btnPrevFriday').addEventListener('click', () => {
+                const idx = cachedTimeline.findIndex(x => x.dateStr === appState.selectedDateStr);
+                if (idx > 0) {
+                    appState.selectedDateStr = cachedTimeline[idx - 1].dateStr;
+                    saveState();
+                    refreshAll();
+                }
+            });
+
+            // Tombol Jumat Berikutnya
+            document.getElementById('btnNextFriday').addEventListener('click', () => {
+                const idx = cachedTimeline.findIndex(x => x.dateStr === appState.selectedDateStr);
+                if (idx >= 0 && idx < cachedTimeline.length - 1) {
+                    appState.selectedDateStr = cachedTimeline[idx + 1].dateStr;
+                    saveState();
+                    refreshAll();
+                }
+            });
+
+            // Tombol Pilihan Mesin di Kartu Utama
+            document.getElementById('machineButtonsContainer').addEventListener('click', (e) => {
+                const btn = e.target.closest('.machine-btn');
+                if (!btn) return;
+                const machines = Number(btn.dataset.machines);
+                appState.machinesByDate[appState.selectedDateStr] = machines;
+                appState.defaultMachines = machines;
+                saveState();
+                refreshAll();
+                showToast(`Kondisi diubah: ${machines} Mesin (Kuota ${MACHINE_QUOTAS[machines]} Orang)`);
+            });
+
+            // Tombol Tukar Personel Giliran Parsial
+            document.getElementById('btnSwapPartial').addEventListener('click', () => {
+                const d = appState.selectedDateStr;
+                appState.swapOverridesByDate[d] = !appState.swapOverridesByDate[d];
+                saveState();
+                refreshAll();
+                showToast('Personel giliran berhasil ditukar.');
+            });
+
+            // Tombol Salin WhatsApp
+            document.getElementById('btnCopyWA').addEventListener('click', copyWhatsAppSchedule);
+
+            // Filter Sorot Nama Karyawan
+            document.getElementById('memberFilterChips').addEventListener('click', (e) => {
+                const chip = e.target.closest('.member-chip');
+                if (!chip) return;
+                const name = chip.dataset.member;
+                appState.highlightedMember = (appState.highlightedMember === name) ? null : name;
+                saveState();
+                refreshAll();
+            });
+
+            document.getElementById('btnClearFilter').addEventListener('click', () => {
+                appState.highlightedMember = null;
+                saveState();
+                refreshAll();
+            });
+
+            // Samakan semua minggu ke jumlah mesin yang sedang aktif di kartu utama
+            document.getElementById('btnApplyGlobalMachines').addEventListener('click', () => {
+                const current = cachedTimeline.find(item => item.dateStr === appState.selectedDateStr);
+                if (!current) return;
+                const targetMachines = current.machines;
+                appState.defaultMachines = targetMachines;
+                cachedTimeline.forEach(item => {
+                    appState.machinesByDate[item.dateStr] = targetMachines;
+                });
+                saveState();
+                refreshAll();
+                showToast(`Semua jadwal disamakan ke ${targetMachines} Mesin.`);
+            });
+
+            // Interaksi di dalam Proyeksi 12 Minggu (ubah mesin per baris atau fokus tanggal)
+            document.getElementById('projectionList').addEventListener('click', (e) => {
+                const rowMachineBtn = e.target.closest('.row-machine-btn');
+                if (rowMachineBtn) {
+                    const rDate = rowMachineBtn.dataset.rowDate;
+                    const rMachines = Number(rowMachineBtn.dataset.rowMachines);
+                    appState.machinesByDate[rDate] = rMachines;
+                    saveState();
+                    refreshAll();
+                    return;
+                }
+
+                const focusBtn = e.target.closest('.focus-date-btn');
+                if (focusBtn) {
+                    appState.selectedDateStr = focusBtn.dataset.focusDate;
+                    saveState();
+                    refreshAll();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            });
+
+            // Tombol Reset Pengaturan Tersimpan
+            document.getElementById('btnResetStorage').addEventListener('click', () => {
+                localStorage.removeItem(STORAGE_KEY);
+                appState = {
+                    selectedDateStr: '2026-12-11',
+                    machinesByDate: {
+                        '2026-12-04': 5,
+                        '2026-12-11': 2
+                    },
+                    swapOverridesByDate: {},
+                    defaultMachines: 2,
+                    highlightedMember: null
+                };
+                saveState();
+                refreshAll();
+                showToast('Pengaturan dikembalikan ke awal.');
+            });
+        });
+    </script>
+</body>
+</html>
